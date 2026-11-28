@@ -1,0 +1,328 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>InstaAI Dashboard</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            padding: 30px;
+            font-family: Arial, sans-serif;
+            background: #111827;
+            color: white;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: auto;
+        }
+
+        h1 {
+            color: #e879f9;
+            font-size: 32px;
+        }
+
+        .subtitle {
+            color: #9ca3af;
+        }
+
+        .stats {
+            display: flex;
+            gap: 15px;
+            margin: 25px 0;
+        }
+
+        .card {
+            background: #1f2937;
+            padding: 20px;
+            border-radius: 12px;
+            flex: 1;
+        }
+
+        .card h3 {
+            color: #9ca3af;
+            margin-top: 0;
+        }
+
+        .card h2 {
+            font-size: 30px;
+            margin-bottom: 0;
+        }
+
+        .input-area {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0 30px;
+        }
+
+        input {
+            padding: 14px;
+            flex: 1;
+            min-width: 0;
+            border-radius: 8px;
+            border: 1px solid #374151;
+            background: #1f2937;
+            color: white;
+            font-size: 15px;
+        }
+
+        button {
+            padding: 14px 22px;
+            border: none;
+            border-radius: 8px;
+            background: #c026d3;
+            color: white;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #a21caf;
+        }
+
+        button:disabled {
+            opacity: 0.6;
+            cursor: wait;
+        }
+
+        .comment {
+            background: #1f2937;
+            padding: 20px;
+            border-radius: 12px;
+            margin-top: 15px;
+            border: 1px solid #374151;
+        }
+
+        .reply {
+            color: #86efac;
+        }
+
+        .dm {
+            color: #93c5fd;
+        }
+
+        .status {
+            color: #facc15;
+        }
+
+        .empty {
+            color: #9ca3af;
+            padding: 20px;
+            background: #1f2937;
+            border-radius: 12px;
+        }
+
+        #message {
+            margin: 12px 0;
+            color: #facc15;
+        }
+
+        @media (max-width: 600px) {
+            body {
+                padding: 18px;
+            }
+
+            .stats {
+                flex-direction: column;
+            }
+
+            .input-area {
+                flex-direction: column;
+            }
+
+            input {
+                width: 100%;
+            }
+        }
+    </style>
+</head>
+
+<body>
+<div class="container">
+
+    <h1>✨ InstaAI</h1>
+    <p class="subtitle">
+        AI-powered Instagram comment automation
+    </p>
+
+    <div class="stats">
+        <div class="card">
+            <h3>Total Comments</h3>
+            <h2 id="count">0</h2>
+        </div>
+
+        <div class="card">
+            <h3>AI Replies</h3>
+            <h2 id="replies">0</h2>
+        </div>
+    </div>
+
+    <h2>Test a comment</h2>
+
+    <div class="input-area">
+        <input
+            id="commentInput"
+            type="text"
+            placeholder="Enter an Instagram comment"
+        >
+
+        <button id="generateButton" onclick="sendComment()">
+            Generate Reply
+        </button>
+    </div>
+
+    <p id="message"></p>
+
+    <h2>Activity History</h2>
+
+    <div id="activity">
+        <p class="empty">Loading comments...</p>
+    </div>
+
+</div>
+
+<script>
+
+async function loadComments() {
+    const activity = document.getElementById("activity");
+
+    try {
+        const response = await fetch("/comments");
+
+        if (!response.ok) {
+            throw new Error("Unable to fetch comments");
+        }
+
+        const comments = await response.json();
+
+        activity.replaceChildren();
+
+        document.getElementById("count").textContent =
+            comments.length;
+
+        document.getElementById("replies").textContent =
+            comments.filter(c => c.public_reply || c.ai_reply).length;
+
+        if (comments.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "empty";
+            empty.textContent = "No activity yet. Test your first comment!";
+            activity.appendChild(empty);
+            return;
+        }
+
+        comments.forEach(displayComment);
+
+    } catch (error) {
+        console.error("Unable to load comments:", error);
+
+        activity.textContent = "Unable to load activity. Please refresh.";
+    }
+}
+
+
+function displayComment(data) {
+
+    const activity = document.getElementById("activity");
+
+    const item = document.createElement("div");
+    item.className = "comment";
+
+    const original = document.createElement("p");
+    original.textContent = "Comment: " +
+        (data.comment || data.original_comment || "");
+
+    const reply = document.createElement("p");
+    reply.className = "reply";
+    reply.textContent = "Public reply: " +
+        (data.public_reply || data.ai_reply || "Not generated yet");
+
+    const dm = document.createElement("p");
+    dm.className = "dm";
+    dm.textContent = "Private DM draft: " +
+        (data.dm_reply || data.private_dm || "Not generated yet");
+
+    const status = document.createElement("p");
+    status.className = "status";
+    status.textContent = "Status: " + (data.status || "Unknown");
+
+    item.append(original, reply, dm, status);
+
+    activity.appendChild(item);
+}
+
+
+async function sendComment() {
+
+    const input = document.getElementById("commentInput");
+    const button = document.getElementById("generateButton");
+    const message = document.getElementById("message");
+
+    const comment = input.value.trim();
+
+    if (!comment) {
+        message.textContent = "Please enter a comment.";
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = "Generating...";
+    message.textContent = "AI is generating your replies...";
+
+    try {
+
+        const response = await fetch("/generate-reply", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json"
+            },
+            body: JSON.stringify({
+                comment: comment
+            })
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(result.error || "Something went wrong");
+        }
+
+        input.value = "";
+
+        message.textContent = "Replies generated successfully!";
+
+        await loadComments();
+
+    } catch (error) {
+
+        message.textContent = error.message;
+        console.error("Generation error:", error);
+
+    } finally {
+
+        button.disabled = false;
+        button.textContent = "Generate Reply";
+
+    }
+}
+
+
+document.getElementById("commentInput").addEventListener("keydown", function(event) {
+    if (event.key === "Enter") {
+        sendComment();
+    }
+});
+
+loadComments();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,6 @@
+
+config/settings.env
+venv/
+__pycache__/
+*.pyc
+instaai.db
