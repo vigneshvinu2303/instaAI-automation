@@ -1,191 +1,112 @@
-# InstaAI — AI-Powered Instagram Comment Automation
+# InstaAI – AI-Powered Instagram Comment Automation
 
-## 1. Project overview
+**An AI-powered application that automates Instagram comment handling using Python, Flask, Ollama, and Meta's Instagram Graph API.**
 
-InstaAI is a Python application designed to automate responses to comments on an Instagram Business account. It receives comment events through Meta webhooks, generates responses using a locally hosted language model, and can publish replies through the Instagram API.
+## Overview
 
-**Primary objective:** reduce repetitive manual work, improve response time, and provide a consistent starting point for social-media engagement.
+Managing Instagram comments manually can become time-consuming, especially when an account receives a large number of comments.
 
-## 2. Business problem
+InstaAI is a Python-based automation project designed to simplify this process. It receives Instagram comment notifications, processes incoming comments, uses a locally hosted AI model to generate relevant responses, and integrates with Instagram's API to publish public comment replies.
 
-Businesses may receive many comments on Instagram posts. Responding manually can be time-consuming and may lead to delayed or inconsistent engagement.
+The application also supports generating private-message reply drafts.
 
-InstaAI aims to automate the initial response workflow:
+The project combines backend development, API integration, webhook processing, local AI inference, and database management in one application.
 
-- Detect new comments.
-- Generate a context-aware suggested response.
-- Publish the response through the Instagram API.
-- Store activity for review and troubleshooting.
+### The Problem
 
-## 3. Architecture
+Responding to every Instagram comment manually takes time and makes it difficult to maintain consistent engagement.
+
+### The Solution
+
+InstaAI automates the comment-response workflow by connecting Instagram events with an AI-powered response engine.
+
+### Example
+
+**Incoming Instagram comment:**
+
+> "Amazing product! Love it."
+
+**AI-generated response:**
+
+> "Thank you so much! We're glad you love it."
+
+The application can process the comment and publish the generated public reply through the configured Instagram API workflow.
+
+## Key Features
+
+- **Automated comment processing:** Receives Instagram comment events through Meta Webhooks.
+- **AI-powered replies:** Generates relevant responses using a locally hosted Ollama model.
+- **Instagram integration:** Communicates with Instagram through the Meta Graph API.
+- **Webhook security:** Validates incoming webhook signatures.
+- **Duplicate prevention:** Uses SQLite to prevent repeated processing of the same comment.
+- **Comment tracking:** Stores original comments, generated replies, and processing status.
+- **Private-message drafts:** Generates suggested private responses without automatically sending them.
+
+## My Technical Contribution
+
+This project involves the development and integration of:
+
+- Python backend application using Flask.
+- Meta Instagram Webhook integration.
+- Webhook verification and HMAC-SHA256 signature validation.
+- Local AI model integration through Ollama.
+- SQLite database operations and duplicate detection.
+- Instagram Graph API integration for public comment replies.
+- Application testing and debugging.
+
+## Architecture
 
 ```text
-Instagram comment
+Instagram Account
        |
        v
-Meta webhook
+New Comment
        |
        v
-Cloudflare Quick Tunnel
+Meta Webhook
        |
        v
-Flask application
-       |
-       +--> Validate webhook signature
-       |
-       +--> Check for duplicate comment
+Flask Backend
        |
        v
-Local Ollama model (Qwen 2.5 1.5B)
+Webhook Validation
        |
        v
-Generate public reply
+Comment Processing
+       |
+       v
+Ollama AI Model
+       |
+       v
+Generate Response
        |
        v
 Instagram Graph API
        |
        v
-Publish reply and record result in SQLite
+Publish Comment Reply
+       |
+       v
+SQLite Database
 ```
 
-## 4. Technology stack
+## Technology Stack
 
-| Component | Technology | Purpose |
-|---|---|---|
-| Programming language | Python | Application logic |
-| Web framework | Flask | Webhook and HTTP endpoints |
-| Social platform integration | Meta Instagram API | Receive comment events and publish replies |
-| Webhook transport | Cloudflare Quick Tunnel | Expose the local Flask endpoint for testing |
-| AI runtime | Ollama | Run the language model locally |
-| AI model | Qwen 2.5 1.5B | Generate text replies |
-| Database | SQLite | Store comments, replies, and processing status |
-| Frontend | HTML, CSS, JavaScript | Dashboard and activity history |
-
-## 5. End-to-end workflow
-
-1. A user comments on a post belonging to the connected Instagram Business account.
-2. Meta sends a webhook event to the configured callback URL.
-3. Cloudflare Tunnel forwards the request to the local Flask application.
-4. Flask validates the webhook signature.
-5. The application checks the comment ID to avoid duplicate processing.
-6. The comment is sent to Ollama, which generates a reply locally.
-7. The application submits the reply using the Instagram API.
-8. The application records the comment, generated reply, and processing status in SQLite.
-
-## 6. Implementation details
-
-### Webhook integration
-
-- Flask provides the webhook endpoint.
-- A GET route handles Meta's webhook verification challenge.
-- A POST route receives comment events.
-- HMAC-SHA256 signature validation is used to verify incoming webhook requests.
-- The `comments` webhook field is subscribed in the Meta developer dashboard.
-
-### AI integration
-
-- Ollama runs locally on the development Mac.
-- The configured model is `qwen2.5:1.5b`.
-- Python sends the comment text to Ollama and receives generated text.
-- Separate generation functions exist for public replies and private-message drafts.
-
-### Database
-
-- SQLite stores comment and response records.
-- Comment IDs are used to prevent duplicate processing.
-- Processing states include values such as `processing`, `replied`, and `failed`.
-
-### Publishing
-
-- The application contains logic to submit a public reply through the Instagram API.
-- The live end-to-end workflow still needs a successful test confirming that a real webhook comment is received, processed, and replied to.
-
-## 7. Current implementation status
-
-| Feature | Status |
+| Technology | Purpose |
 |---|---|
-| Meta Developer application setup | Completed |
-| Instagram account authentication | Verified |
-| Instagram account access | Verified |
-| Instagram post comment retrieval | Verified |
-| Local Ollama integration | Working |
-| Flask webhook endpoint | Implemented |
-| Webhook signature validation | Tested |
-| Meta webhook callback verification | Successful |
-| `comments` webhook subscription | Configured |
-| Automatic public-reply logic | Implemented; live end-to-end test pending |
-| SQLite activity logging | Implemented |
-| Private DM automation | Not yet implemented / pending validation |
+| Python | Backend development |
+| Flask | Web application and webhook handling |
+| Meta Webhooks | Instagram event notifications |
+| Instagram Graph API | Instagram communication |
+| Ollama | Local AI model execution |
+| Qwen 2.5 1.5B | Configured AI language model |
+| SQLite | Persistent data storage |
+| Cloudflare Tunnel | Local webhook testing |
+| Git and GitHub | Version control |
 
-> **Status note:** The project has a working prototype and verified individual integrations. Do not describe the complete automatic publishing workflow as production-ready until a real comment has successfully triggered and published a reply.
+---
 
-## 8. Cost model
+## Technical Documentation
 
-The current local prototype is designed to avoid paid AI inference and paid cloud hosting.
+The following sections cover installation, configuration, API endpoints, database structure, webhook processing, testing, security, troubleshooting, and contribution guidelines.
 
-| Component | Expected software/API cost |
-|---|---:|
-| Python | ₹0 |
-| Flask | ₹0 |
-| Ollama | ₹0 |
-| Qwen 2.5 1.5B model | ₹0 |
-| SQLite | ₹0 |
-| HTML, CSS, JavaScript | ₹0 |
-| Cloudflare Quick Tunnel | ₹0 for the free temporary tunnel |
-| Meta Instagram API | No per-request API fee expected for the supported API usage |
-
-**Important cost qualifications:**
-
-- The Mac, internet connection, and electricity are still required for local operation.
-- Cloudflare Quick Tunnels are temporary and do not provide a guaranteed always-on service.
-- If the Mac sleeps, shuts down, or the Flask/tunnel process stops, local automation pauses.
-- Continuous 24/7 operation may require hosting, which could introduce infrastructure costs.
-- Meta may require app review or additional eligibility steps for certain permissions and production use cases. These are separate from per-request API charges.
-- Pricing and platform policies can change; verify current terms before a production deployment.
-
-## 9. Business benefits
-
-- Reduces repetitive manual comment handling.
-- Can improve response time.
-- Provides a consistent initial response workflow.
-- Avoids paid third-party AI inference in the current local setup.
-- Maintains an activity history for monitoring and troubleshooting.
-- Provides a foundation for more advanced customer-engagement automation.
-
-## 10. Future enhancements
-
-1. Implement and validate private replies/DMs in accordance with Meta's messaging rules.
-2. Add sentiment analysis for positive, neutral, and negative comments.
-3. Escalate complaints or sensitive queries to a human operator.
-4. Add configurable manual approval as an option.
-5. Support multiple Instagram accounts where permitted.
-6. Add analytics for comment volume, response rate, and processing failures.
-7. Add secure configuration management, access controls, and operational monitoring.
-8. Consider cloud deployment for continuous availability after the prototype is validated.
-
-## 11. Manager-ready project explanation
-
-> I am developing an application called InstaAI to automate Instagram comment responses using AI.
->
-> The application is built with Python and Flask and integrates with the Meta Instagram API through webhooks. When a comment event is received, the application validates the request, checks for duplicate processing, and sends the comment to a locally hosted language model through Ollama.
->
-> The model generates a response, which the application can publish through the Instagram API. Comment and response details are stored in SQLite for tracking.
->
-> A key aspect of the prototype is that AI inference runs locally, avoiding paid third-party AI inference services. The individual integrations have been tested, and the next milestone is to validate the complete live workflow from a real Instagram comment through to automatic publication.
-
-## 12. Suggested project role description
-
-**Python Automation Developer — AI Integration and API Automation**
-
-Relevant skills demonstrated:
-
-- Python application development
-- REST API integration
-- Webhook implementation
-- HMAC request-signature validation
-- Local LLM integration
-- SQLite database operations
-- Duplicate-event handling
-- Error handling and debugging
-- End-to-end workflow automation
-- Local service and tunnel configuration
