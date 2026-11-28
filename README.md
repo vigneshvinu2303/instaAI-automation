@@ -585,6 +585,4 @@ Before reusing, modifying, or distributing this project, check the repository fo
 
 **Author:** Vignesh YR
 
----
-
-*InstaAI is an independent development project. Instagram and Meta are trademarks of their respective owners. This project is not affiliated with or endorsed by Meta.*
+----
